@@ -3,7 +3,6 @@ import express from "express";
 import cors from "cors";
 import { Xtream } from "@iptv/xtream-api";
 
-
 const app = express();
 app.use(
     cors({
@@ -14,10 +13,12 @@ app.use(
 );
 
 const config = {
-    url: "http://blackbr.space:80",
-    username: "3733cjyuk",
-    password: "7433bkvuh",
+    url: "https://unipro.nexontv.cloud",
+    username: "277389609",
+    password: "49192140",
 };
+
+("https://unipro.nexontv.cloud/get.php?username=277389609&password=49192140&type=m3u_plus&output=ts");
 
 const xtream = new Xtream(config);
 
