@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { Xtream } from "@iptv/xtream-api";
+import axios from "axios";
 
 const app = express();
 app.use(
@@ -14,11 +15,10 @@ app.use(
 
 const config = {
     url: "https://unipro.nexontv.cloud",
-    username: "277389609",
-    password: "49192140",
+    username: "19999087213",
+    password: "087213",
 };
 
-("https://unipro.nexontv.cloud/get.php?username=277389609&password=49192140&type=m3u_plus&output=ts");
 
 const xtream = new Xtream(config);
 
@@ -53,13 +53,47 @@ app.get("/categories", async (req, resp) => {
 app.get("/user", async (req, res) => {
     try {
         const user = await xtream.getProfile();
-        res.json(user);
+        if (user) {
+            res.json(user);
+            console.log(user);
+        } else {
+            res.json({
+                name: config.username,
+                url: config.url,
+            });
+            console.log(user);
+        }
+
         // console.log(user);
     } catch (error) {
         res.status(500).json({
             error: "Erro no fetch manual",
             details: error.message,
         });
+    }
+});
+
+app.get("/stream", async (req, res) => {
+    try {
+        const urlIptv = req.query.url;
+        const headersDisfarce = {
+            "User-Agent": "VLC/3.0.6 LibVLC/3.0.6",
+            Accept: "*/*",
+            Connection: "keep-alive",
+        };
+        const video = await axios({
+            method: "get",
+            url: urlIptv,
+            responseType: "stream",
+            headers: headersDisfarce,
+        });
+
+        console.log(video.headers["Content-Type"]);
+        res.setHeader("Content-Type", video.headers["Content-Type"]);
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.json(video.data);
+    } catch (error) {
+        console.log(error);
     }
 });
 
