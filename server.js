@@ -85,17 +85,36 @@ app.get("/stream", async (req, res) => {
             url: urlIptv,
             responseType: "stream",
             headers: headersDisfarce,
+            decompress: false,
+            timeout: 0
         });
 
-        console.log(video.headers["Content-Type"]);
         const contentTypeSeguro = video.headers["content-type"] || "video/mp2t";
         res.setHeader("Content-Type", contentTypeSeguro);
         res.setHeader("Access-Control-Allow-Origin", "*");
+
+        res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        res.setHeader("Pragma", "no-cache");
+        res.setHeader("Expires", "0");
+        res.setHeader("Connection", "keep-alive");
+
         /** @type {import('stream').Readable} */
         const fluxoDeDados = video.data;
+        req.on("close", () => {
+            console.log(
+                "🛑 O utilizador fechou a aba ou mudou de canal. Parando o download da IPTV...",
+            );
+            fluxoDeDados.destroy(); // Corta a mangueira na fonte!
+        });
         fluxoDeDados.pipe(res);
     } catch (error) {
-        console.log(error);
+        console.log("Erro na rota /stream:", error.message);
+        if (!res.headersSent) {
+            res.status(500).json({
+                erro: "Falha ao processar vídeo",
+                detalhe: error.message,
+            });
+        }
     }
 });
 
