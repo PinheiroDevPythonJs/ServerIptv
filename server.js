@@ -19,7 +19,6 @@ const config = {
     password: "087213",
 };
 
-
 const xtream = new Xtream(config);
 
 app.get("/canais", async (req, res) => {
@@ -59,7 +58,7 @@ app.get("/user", async (req, res) => {
         } else {
             res.json({
                 name: config.username,
-                'status': 'active',
+                status: "active",
             });
             console.log(user);
         }
@@ -85,13 +84,16 @@ app.get("/stream", async (req, res) => {
             method: "get",
             url: urlIptv,
             responseType: "stream",
-            headers: headersDisfarce
+            headers: headersDisfarce,
         });
 
         console.log(video.headers["Content-Type"]);
-        res.setHeader("Content-Type", video.headers["Content-Type"]);
+        const contentTypeSeguro = video.headers["content-type"] || "video/mp2t";
+        res.setHeader("Content-Type", contentTypeSeguro);
         res.setHeader("Access-Control-Allow-Origin", "*");
-        video.data.pipe(res)
+        /** @type {import('stream').Readable} */
+        const fluxoDeDados = video.data;
+        fluxoDeDados.pipe(res);
     } catch (error) {
         console.log(error);
     }
