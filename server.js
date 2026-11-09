@@ -59,7 +59,7 @@ app.get("/user", async (req, res) => {
         } else {
             res.json({
                 name: config.username,
-                url: config.url,
+                'status': 'active',
             });
             console.log(user);
         }
@@ -85,7 +85,7 @@ app.get("/stream", async (req, res) => {
             method: "get",
             url: urlIptv,
             responseType: "stream",
-            headers: headersDisfarce,
+            headers: headersDisfarce
         });
 
         console.log(video.headers["Content-Type"]);
