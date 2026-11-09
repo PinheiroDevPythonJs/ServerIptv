@@ -91,7 +91,7 @@ app.get("/stream", async (req, res) => {
         console.log(video.headers["Content-Type"]);
         res.setHeader("Content-Type", video.headers["Content-Type"]);
         res.setHeader("Access-Control-Allow-Origin", "*");
-        res.json(video.data);
+        video.data.pipe(res)
     } catch (error) {
         console.log(error);
     }
