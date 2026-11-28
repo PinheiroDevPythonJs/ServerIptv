@@ -14,10 +14,14 @@ app.use(
 );
 
 const config = {
-    url: "https://unipro.nexontv.cloud",
-    username: "19999087213",
-    password: "087213",
+    url: process.env.URL,
+    username: process.env.USER,
+    password: process.env.PASSWORD,
 };
+
+console.log(process.env.URL)
+console.log(process.env.USER);
+console.log(process.env.PASSWORD);
 
 const xtream = new Xtream(config);
 
@@ -73,6 +77,8 @@ app.get("/user", async (req, res) => {
 });
 
 app.get("/stream", async (req, res) => {
+    // req.setTimeout(0);
+    res.setTimeout(0);
     try {
         const urlIptv = req.query.url;
         const headersDisfarce = {
@@ -86,7 +92,7 @@ app.get("/stream", async (req, res) => {
             responseType: "stream",
             headers: headersDisfarce,
             decompress: false,
-            timeout: 0
+            timeout: 0,
         });
 
         const contentTypeSeguro = video.headers["content-type"] || "video/mp2t";
