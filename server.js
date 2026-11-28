@@ -15,12 +15,12 @@ app.use(
 
 const config = {
     url: process.env.URL,
-    username: process.env.USUARIO,
+    username: process.env.USER_IPTV,
     password: process.env.PASSWORD,
 };
 
 console.log(process.env.URL)
-console.log(process.env.USUARIO);
+console.log(process.env.USER_IPTV);
 console.log(process.env.PASSWORD);
 
 const xtream = new Xtream(config);
