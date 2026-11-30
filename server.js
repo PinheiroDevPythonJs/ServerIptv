@@ -217,7 +217,7 @@ app.get("/stream", async (req, res) => {
 
 const PORT = process.env.PORT;
 
-app.listen(PORT, () => console.log("Backend rodando na porta:", PORT));
+const server = app.listen(PORT, () => console.log("Backend rodando na porta:", PORT));
 server.requestTimeout = 0;
 server.headersTimeout = 0;
 server.setTimeout(0);
