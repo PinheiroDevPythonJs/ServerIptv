@@ -19,7 +19,7 @@ const config = {
     password: process.env.PASSWORD,
 };
 
-console.log(process.env.URL)
+console.log(process.env.URL);
 console.log(process.env.USER_IPTV);
 console.log(process.env.PASSWORD);
 
@@ -76,50 +76,141 @@ app.get("/user", async (req, res) => {
     }
 });
 
+// app.get("/stream", async (req, res) => {
+//     // req.setTimeout(0);
+//     res.setTimeout(0);
+//     try {
+//         const urlIptv = req.query.url;
+//         const headersDisfarce = {
+//             "User-Agent": "VLC/3.0.6 LibVLC/3.0.6",
+//             Accept: "*/*",
+//             Connection: "keep-alive",
+//         };
+//         const video = await axios({
+//             method: "get",
+//             url: urlIptv,
+//             responseType: "stream",
+//             headers: headersDisfarce,
+//             decompress: false,
+//             timeout: 0,
+//         });
+
+//         const contentTypeSeguro = video.headers["content-type"] || "video/mp2t";
+//         res.setHeader("Content-Type", contentTypeSeguro);
+//         res.setHeader("Access-Control-Allow-Origin", "*");
+
+//         res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+//         res.setHeader("Pragma", "no-cache");
+//         res.setHeader("Expires", "0");
+//         res.setHeader("Connection", "keep-alive");
+
+//         /** @type {import('stream').Readable} */
+//         const fluxoDeDados = video.data;
+//         req.on("close", () => {
+//             console.log(
+//                 "🛑 O utilizador fechou a aba ou mudou de canal. Parando o download da IPTV...",
+//             );
+//             fluxoDeDados.destroy(); // Corta a mangueira na fonte!
+//         });
+//         fluxoDeDados.pipe(res);
+//     } catch (error) {
+//         console.log("Erro na rota /stream:", error.message);
+//         if (!res.headersSent) {
+//             res.status(500).json({
+//                 erro: "Falha ao processar vídeo",
+//                 detalhe: error.message,
+//             });
+//         }
+//     }
+// });
+
 app.get("/stream", async (req, res) => {
-    // req.setTimeout(0);
+    req.setTimeout(0);
     res.setTimeout(0);
+
+    const urlIptv = req.query.url;
+    if (!urlIptv) {
+        return res.status(400).json({ erro: "URL não informada" });
+    }
+
+    const controller = new AbortController();
+    let fluxoDeDados = null;
+
+    const encerrarStream = () => {
+        if (!controller.signal.aborted) {
+            controller.abort();
+        }
+        if (fluxoDeDados && !fluxoDeDados.destroyed) {
+            fluxoDeDados.destroy();
+        }
+    };
+
+    // No Node 16+, use res.on("close") para detectar saída do cliente em GET
+    res.on("close", () => {
+        if (!res.writableEnded) {
+            console.log(
+                "🛑 Cliente desconectou ou trocou de canal. Encerrando IPTV...",
+            );
+            encerrarStream();
+        }
+    });
+
     try {
-        const urlIptv = req.query.url;
-        const headersDisfarce = {
-            "User-Agent": "VLC/3.0.6 LibVLC/3.0.6",
-            Accept: "*/*",
-            Connection: "keep-alive",
-        };
         const video = await axios({
             method: "get",
             url: urlIptv,
             responseType: "stream",
-            headers: headersDisfarce,
+            signal: controller.signal,
             decompress: false,
             timeout: 0,
+            headers: {
+                "User-Agent": "VLC/3.0.6 LibVLC/3.0.6",
+                Accept: "*/*",
+                "Accept-Encoding": "identity",
+                Connection: "keep-alive",
+            },
         });
+
+        if (controller.signal.aborted) {
+            video.data.destroy();
+            return;
+        }
+
+        fluxoDeDados = video.data;
 
         const contentTypeSeguro = video.headers["content-type"] || "video/mp2t";
         res.setHeader("Content-Type", contentTypeSeguro);
         res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cache-Control", "no-store, no-cache, no-transform");
+        res.setHeader("X-Accel-Buffering", "no");
+        res.flushHeaders();
 
-        res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        res.setHeader("Pragma", "no-cache");
-        res.setHeader("Expires", "0");
-        res.setHeader("Connection", "keep-alive");
-
-        /** @type {import('stream').Readable} */
-        const fluxoDeDados = video.data;
-        req.on("close", () => {
-            console.log(
-                "🛑 O utilizador fechou a aba ou mudou de canal. Parando o download da IPTV...",
-            );
-            fluxoDeDados.destroy(); // Corta a mangueira na fonte!
+        fluxoDeDados.on("error", (err) => {
+            if (err.code !== "ERR_CANCELED") {
+                console.log("Erro no fluxo de dados:", err.message);
+            }
+            if (!res.writableEnded) {
+                res.end();
+            }
         });
+
+        res.on("error", () => {
+            encerrarStream();
+        });
+
         fluxoDeDados.pipe(res);
     } catch (error) {
+        if (axios.isCancel(error) || error.code === "ERR_CANCELED") {
+            return;
+        }
         console.log("Erro na rota /stream:", error.message);
         if (!res.headersSent) {
             res.status(500).json({
                 erro: "Falha ao processar vídeo",
                 detalhe: error.message,
             });
+        } else if (!res.writableEnded) {
+            res.end();
         }
     }
 });
@@ -127,3 +218,6 @@ app.get("/stream", async (req, res) => {
 const PORT = process.env.PORT;
 
 app.listen(PORT, () => console.log("Backend rodando na porta:", PORT));
+server.requestTimeout = 0;
+server.headersTimeout = 0;
+server.setTimeout(0);
